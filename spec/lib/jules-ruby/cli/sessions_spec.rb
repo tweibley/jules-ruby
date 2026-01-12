@@ -16,12 +16,18 @@ RSpec.describe JulesRuby::Commands::Sessions do
   end
 
   describe '#list' do
-    it 'displays sessions' do
-      session = instance_double(JulesRuby::Models::Session, id: '1', title: 'T', state: 'S', update_time: nil,
-                                                            prompt: 'P', to_h: {})
+    it 'displays sessions in improved table format' do
+      session = instance_double(JulesRuby::Models::Session,
+                                id: '1', title: 'T', state: 'IN_PROGRESS', update_time: Time.now.iso8601,
+                                prompt: 'P', to_h: {})
       allow(sessions_resource).to receive(:all).and_return([session])
+
       commands.list
-      expect($stdout).to have_received(:puts).with(include('T')).at_least(:once)
+
+      # Expect emoji and label
+      expect($stdout).to have_received(:puts).with(include('🔵 Working'))
+      # Expect relative time
+      expect($stdout).to have_received(:puts).with(include('just now'))
     end
 
     it 'displays JSON' do
