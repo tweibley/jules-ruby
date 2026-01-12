@@ -53,7 +53,8 @@ module JulesRuby
       # Apply true-color RGB to text using ANSI escape sequences
       def rgb_color(text, color_name)
         r, g, b = COLORS[color_name]
-        "\e[38;2;#{r};#{g};#{b}m#{text}\e[0m"
+        clean_text = PASTEL.strip(text.to_s)
+        "\e[38;2;#{r};#{g};#{b}m#{clean_text}\e[0m"
       end
 
       def prompt

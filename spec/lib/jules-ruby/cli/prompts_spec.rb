@@ -165,6 +165,26 @@ RSpec.describe JulesRuby::Prompts do
     end
   end
 
+  describe '.rgb_color' do
+    it 'returns text with correct RGB color codes' do
+      result = described_class.rgb_color('test', :purple)
+      expect(result).to include('test')
+      expect(result).to include("\e[38;2;147;112;219m")
+    end
+
+    it 'strips existing ANSI codes to prevent injection' do
+      input = "\e[31mBAD\e[0m"
+      result = described_class.rgb_color(input, :purple)
+      expect(result).not_to include("\e[31m")
+      expect(result).to include('BAD')
+    end
+
+    it 'handles nil input gracefully' do
+      result = described_class.rgb_color(nil, :purple)
+      expect(result).to include("\e[38;2;147;112;219m\e[0m")
+    end
+  end
+
   describe '.highlight' do
     it 'returns text with lavender color codes' do
       result = described_class.highlight('test')
