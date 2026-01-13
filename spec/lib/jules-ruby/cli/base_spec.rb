@@ -2,6 +2,7 @@
 
 require 'spec_helper'
 require 'jules-ruby/cli/base'
+require 'jules-ruby/errors'
 
 # Test helper class defined outside RSpec block to avoid Lint/ConstantDefinitionInBlock
 class TestBaseCommand < JulesRuby::Commands::Base
@@ -45,6 +46,17 @@ RSpec.describe JulesRuby::Commands::Base do
       allow($stdout).to receive(:puts)
       expect { command.call_error(StandardError.new('fail')) }.to raise_error(SystemExit)
       expect($stdout).to have_received(:puts).with(include('"error":"fail"'))
+    end
+
+    it 'provides actionable guidance for ConfigurationError' do
+      allow(command).to receive(:warn)
+      error = JulesRuby::ConfigurationError.new('API key missing')
+
+      expect { command.call_error(error) }.to raise_error(SystemExit)
+
+      expect(command).to have_received(:warn).with('Error: API key missing')
+      expect(command).to have_received(:warn).with(/Get your API key/)
+      expect(command).to have_received(:warn).with(/export JULES_API_KEY/)
     end
   end
 end
