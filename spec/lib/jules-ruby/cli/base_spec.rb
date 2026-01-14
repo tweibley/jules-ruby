@@ -36,8 +36,29 @@ RSpec.describe JulesRuby::Commands::Base do
   describe '#error_exit' do
     it 'warns and exits' do
       allow(command).to receive(:warn)
+      # Mock set_color to return plain string for easier assertion
+      allow(command.shell).to receive(:set_color).and_return('Error: fail')
+
       expect { command.call_error(StandardError.new('fail')) }.to raise_error(SystemExit)
       expect(command).to have_received(:warn).with('Error: fail')
+    end
+
+    context 'with ConfigurationError' do
+      it 'provides helpful hints' do
+        allow(command).to receive(:warn)
+        # Mock set_color to verify it is called with correct colors
+        allow(command.shell).to receive(:set_color).with(/Error:/, :red).and_return('Error: fail')
+        allow(command.shell).to receive(:set_color).with(/export/, :blue).and_return('export CMD')
+        allow(command.shell).to receive(:set_color).with(/http/, :blue, :underline).and_return('http://link')
+
+        error = JulesRuby::ConfigurationError.new('fail')
+        expect { command.call_error(error) }.to raise_error(SystemExit)
+
+        expect(command).to have_received(:warn).with('Error: fail')
+        expect(command).to have_received(:warn).with(/Tip: You can export/)
+        expect(command).to have_received(:warn).with('export CMD')
+        expect(command).to have_received(:warn).with(%r{Get your API key at:.*http://link})
+      end
     end
 
     it 'outputs JSON error if format is json' do
