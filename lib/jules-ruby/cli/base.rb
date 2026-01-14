@@ -3,6 +3,7 @@
 require 'thor'
 require 'json'
 require 'time'
+require_relative '../errors'
 
 module JulesRuby
   module Commands
@@ -22,7 +23,14 @@ module JulesRuby
           if options[:format] == 'json'
             puts JSON.generate({ error: error.message })
           else
-            warn "Error: #{error.message}"
+            warn shell.set_color("Error: #{error.message}", :red)
+
+            if error.is_a?(JulesRuby::ConfigurationError)
+              warn "\nTip: You can export your API key using:"
+              warn shell.set_color('  export JULES_API_KEY=your_api_key', :blue)
+              warn "\nGet your API key at: " \
+                   "#{shell.set_color('https://developers.google.com/jules/api', :blue, :underline)}"
+            end
           end
           exit 1
         end
