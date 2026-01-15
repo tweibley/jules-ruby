@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative 'base'
+require_relative 'prompts'
 
 module JulesRuby
   module Commands
@@ -144,13 +145,24 @@ module JulesRuby
           puts 'No sessions found.'
           return
         end
-        puts 'ID                   TITLE                          STATE                UPDATED        '
-        puts '-' * 90
+
+        puts 'ID                   TITLE                          STATE                     UPDATED'
+        puts JulesRuby::Prompts.rgb_color('─' * 95, :muted)
+
         sessions.each do |s|
-          title = truncate(s.title || s.prompt, 28)
-          updated = s.update_time ? Time.parse(s.update_time).strftime('%Y-%m-%d %H:%M') : 'N/A'
-          puts format('%<id>-20s %<title>-30s %<state>-20s %<updated>-15s',
-                      id: s.id, title: title, state: s.state, updated: updated)
+          id_str = s.id.to_s.ljust(20)
+
+          title_text = truncate(s.title || s.prompt, 28)
+          title_str = JulesRuby::Prompts.rgb_color(title_text.ljust(30), :purple)
+
+          emoji = JulesRuby::Prompts.state_emoji(s.state)
+          label = JulesRuby::Prompts.state_label(s.state)
+          state_str = "#{emoji} #{JulesRuby::Prompts.rgb_color(label.ljust(22), :lavender)}"
+
+          updated = JulesRuby::Prompts.time_ago_in_words(s.update_time)
+          updated_str = JulesRuby::Prompts.rgb_color(updated.ljust(15), :dim)
+
+          puts "#{id_str} #{title_str} #{state_str} #{updated_str}"
         end
       end
 
