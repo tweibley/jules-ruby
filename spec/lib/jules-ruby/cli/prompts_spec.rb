@@ -169,7 +169,21 @@ RSpec.describe JulesRuby::Prompts do
     it 'returns text with lavender color codes' do
       result = described_class.highlight('test')
       expect(result).to include('test')
-      expect(result).to include("\e[38;2;")  # ANSI true color escape
+      expect(result).to include("\e[38;2;") # ANSI true color escape
+    end
+  end
+
+  describe '.rgb_color' do
+    it 'strips existing ANSI codes to prevent injection' do
+      malicious_input = "\e[31mBAD\e[0m"
+      result = described_class.rgb_color(malicious_input, :purple)
+
+      # Should contain "BAD" but not the red color code \e[31m
+      expect(result).to include('BAD')
+      expect(result).not_to include("\e[31m")
+
+      # Should contain our purple color code
+      expect(result).to include("\e[38;2;147;112;219m")
     end
   end
 
@@ -177,7 +191,7 @@ RSpec.describe JulesRuby::Prompts do
     it 'returns text with dim color codes' do
       result = described_class.muted('test')
       expect(result).to include('test')
-      expect(result).to include("\e[38;2;")  # ANSI true color escape
+      expect(result).to include("\e[38;2;") # ANSI true color escape
     end
   end
 
