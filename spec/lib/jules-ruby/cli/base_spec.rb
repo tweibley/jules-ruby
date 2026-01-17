@@ -37,7 +37,8 @@ RSpec.describe JulesRuby::Commands::Base do
     it 'warns and exits' do
       allow(command).to receive(:warn)
       expect { command.call_error(StandardError.new('fail')) }.to raise_error(SystemExit)
-      expect(command).to have_received(:warn).with('Error: fail')
+      # set_color might return plain text in test env, or formatted. We match loosely.
+      expect(command).to have_received(:warn).with(/Error:.*fail/)
     end
 
     it 'outputs JSON error if format is json' do
@@ -45,6 +46,30 @@ RSpec.describe JulesRuby::Commands::Base do
       allow($stdout).to receive(:puts)
       expect { command.call_error(StandardError.new('fail')) }.to raise_error(SystemExit)
       expect($stdout).to have_received(:puts).with(include('"error":"fail"'))
+    end
+
+    context 'with ConfigurationError' do
+      it 'shows a hint' do
+        allow(command).to receive(:warn)
+        error = JulesRuby::ConfigurationError.new('config fail')
+        expect { command.call_error(error) }.to raise_error(SystemExit)
+
+        expect(command).to have_received(:warn).with(/Error:.*config fail/)
+        expect(command).to have_received(:warn).with(/Hint:/)
+        expect(command).to have_received(:warn).with(/Export your API key/)
+      end
+    end
+
+    context 'with AuthenticationError' do
+      it 'shows a hint' do
+        allow(command).to receive(:warn)
+        error = JulesRuby::AuthenticationError.new('auth fail')
+        expect { command.call_error(error) }.to raise_error(SystemExit)
+
+        expect(command).to have_received(:warn).with(/Error:.*auth fail/)
+        expect(command).to have_received(:warn).with(/Hint:/)
+        expect(command).to have_received(:warn).with(/Check your API key/)
+      end
     end
   end
 end

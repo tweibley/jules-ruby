@@ -3,6 +3,7 @@
 require 'thor'
 require 'json'
 require 'time'
+require_relative '../errors'
 
 module JulesRuby
   module Commands
@@ -22,9 +23,28 @@ module JulesRuby
           if options[:format] == 'json'
             puts JSON.generate({ error: error.message })
           else
-            warn "Error: #{error.message}"
+            header = shell.set_color('Error:', :red, :bold)
+            warn "#{header} #{error.message}"
+
+            if (hint = error_hint(error))
+              warn ''
+              hint_header = shell.set_color('Hint:', :blue, :bold)
+              warn "#{hint_header} #{hint}"
+            end
           end
           exit 1
+        end
+      end
+
+      no_commands do
+        def error_hint(error)
+          case error
+          when JulesRuby::ConfigurationError
+            cmd = shell.set_color('export JULES_API_KEY=your_key_here', :yellow)
+            "Export your API key:\n  #{cmd}\n  Get a key at: https://developers.google.com/jules/api"
+          when JulesRuby::AuthenticationError
+            'Check your API key in JULES_API_KEY or configuration.'
+          end
         end
 
         def truncate(str, length)
