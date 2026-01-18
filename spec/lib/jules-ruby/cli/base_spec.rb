@@ -34,10 +34,27 @@ RSpec.describe JulesRuby::Commands::Base do
   end
 
   describe '#error_exit' do
-    it 'warns and exits' do
+    before do
       allow(command).to receive(:warn)
+    end
+
+    it 'warns and exits for generic error' do
       expect { command.call_error(StandardError.new('fail')) }.to raise_error(SystemExit)
       expect(command).to have_received(:warn).with('Error: fail')
+    end
+
+    it 'provides hints for ConfigurationError' do
+      error = JulesRuby::ConfigurationError.new('missing key')
+      expect { command.call_error(error) }.to raise_error(SystemExit)
+      expect(command).to have_received(:warn).with('Error: missing key')
+      expect(command).to have_received(:warn).with(include('export JULES_API_KEY'))
+    end
+
+    it 'provides hints for AuthenticationError' do
+      error = JulesRuby::AuthenticationError.new('invalid key')
+      expect { command.call_error(error) }.to raise_error(SystemExit)
+      expect(command).to have_received(:warn).with('Error: invalid key')
+      expect(command).to have_received(:warn).with(include('Check if your API key is valid'))
     end
 
     it 'outputs JSON error if format is json' do
@@ -45,6 +62,15 @@ RSpec.describe JulesRuby::Commands::Base do
       allow($stdout).to receive(:puts)
       expect { command.call_error(StandardError.new('fail')) }.to raise_error(SystemExit)
       expect($stdout).to have_received(:puts).with(include('"error":"fail"'))
+    end
+
+    it 'does not output hints for JSON format' do
+      allow(command).to receive(:options).and_return({ format: 'json' })
+      allow($stdout).to receive(:puts)
+      error = JulesRuby::ConfigurationError.new('missing key')
+
+      expect { command.call_error(error) }.to raise_error(SystemExit)
+      expect(command).not_to have_received(:warn)
     end
   end
 end
