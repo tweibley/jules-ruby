@@ -1,4 +1,4 @@
-## 2025-12-18 - Better API Error Messages
+## 2024-01-19 - Actionable CLI Error Hints
 
-**Learning:** Users were receiving generic "Bad request" or "Server error" messages even when the API provided specific error details in the JSON body. This forced users to inspect exception objects to find the root cause.
-**Action:** Updated `Client#handle_response` to parse and bubble up specific error messages from the API response (e.g., `error.message` in JSON), significantly improving debuggability.
+**Learning:** Users often struggle with cryptic error messages like "API key is required" without knowing how to fix it (e.g., which env var to set).
+**Action:** Implemented `error_hint` in `JulesRuby::Commands::Base` to map specific exception classes to actionable "Tip: ..." messages. This pattern can be extended to other errors in the future to improve self-service debugging.

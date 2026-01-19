@@ -40,6 +40,37 @@ RSpec.describe JulesRuby::Commands::Base do
       expect(command).to have_received(:warn).with('Error: fail')
     end
 
+    it 'adds a hint for ConfigurationError' do
+      allow(command).to receive(:warn)
+      allow(command.shell).to receive(:set_color).and_return('Tip: hint')
+
+      error = JulesRuby::ConfigurationError.new('fail')
+      expect { command.call_error(error) }.to raise_error(SystemExit)
+
+      expect(command).to have_received(:warn).with('Error: fail')
+      expect(command.shell).to have_received(:set_color).with(/Export JULES_API_KEY/, :blue)
+    end
+
+    it 'adds a hint for AuthenticationError' do
+      allow(command).to receive(:warn)
+      allow(command.shell).to receive(:set_color).and_return('Tip: hint')
+
+      error = JulesRuby::AuthenticationError.new('fail')
+      expect { command.call_error(error) }.to raise_error(SystemExit)
+
+      expect(command.shell).to have_received(:set_color).with(/Check that your API key/, :blue)
+    end
+
+    it 'adds a hint for NotFoundError' do
+      allow(command).to receive(:warn)
+      allow(command.shell).to receive(:set_color).and_return('Tip: hint')
+
+      error = JulesRuby::NotFoundError.new('fail')
+      expect { command.call_error(error) }.to raise_error(SystemExit)
+
+      expect(command.shell).to have_received(:set_color).with(/Check that the ID/, :blue)
+    end
+
     it 'outputs JSON error if format is json' do
       allow(command).to receive(:options).and_return({ format: 'json' })
       allow($stdout).to receive(:puts)
