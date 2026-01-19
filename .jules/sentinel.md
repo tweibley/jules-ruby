@@ -1,5 +1,5 @@
-## 2025-12-18 - [Security] Validate Session URLs
+## 2025-01-28 - Enforcing HTTPS in Client
 
-**Vulnerability:** The interactive CLI opened URLs from API responses using `system('open', url)` without validation, allowing execution of potentially unsafe schemes (e.g., `file://`) or arbitrary commands if the URL was maliciously crafted.
-**Learning:** `system('open', ...)` on macOS treats arguments as files or URLs, and can open applications. Trusting external input (even from our own API) for system commands carries risk.
-**Prevention:** Always validate URL schemes (allowlist `http`, `https`) before passing them to system commands.
+**Vulnerability:** The `JulesRuby::Client` allowed `http` URLs for `base_url` configuration, potentially allowing API keys to be transmitted in plaintext if a user inadvertently configured an insecure endpoint.
+**Learning:** Configuration validation often focuses on presence of values (like API keys) but misses semantic security checks (like protocol enforcement). Even with `https` as a default, explicit overrides can weaken security.
+**Prevention:** Implemented strict protocol enforcement in `JulesRuby::Client#validate_secure_connection!`, requiring `https` for all remote hosts while permitting `http` only for local loopback addresses (localhost, 127.0.0.1, [::1]) to support development workflows.
