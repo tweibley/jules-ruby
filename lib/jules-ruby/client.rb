@@ -99,8 +99,10 @@ module JulesRuby
       base = configuration.base_url.chomp('/')
       path = "/#{path}" unless path.start_with?('/')
 
+      return "#{base}#{path}" if params.empty?
+
       uri = URI.parse("#{base}#{path}")
-      uri.query = URI.encode_www_form(params.compact) unless params.empty?
+      uri.query = URI.encode_www_form(params.compact)
       uri.to_s
     end
 
