@@ -34,10 +34,32 @@ RSpec.describe JulesRuby::Commands::Base do
   end
 
   describe '#error_exit' do
-    it 'warns and exits' do
+    it 'warns and exits with color' do
       allow(command).to receive(:warn)
       expect { command.call_error(StandardError.new('fail')) }.to raise_error(SystemExit)
-      expect(command).to have_received(:warn).with('Error: fail')
+      expect(command).to have_received(:warn).with(include('Error:').and(include('fail')))
+    end
+
+    it 'provides a hint for AuthenticationError' do
+      allow(command).to receive(:warn)
+      error = JulesRuby::AuthenticationError.new('Invalid key')
+      expect { command.call_error(error) }.to raise_error(SystemExit)
+      expect(command).to have_received(:warn).with(include('Error:').and(include('Invalid key')))
+      expect(command).to have_received(:warn).with(include('Tip:').and(include('Check that your API key is valid')))
+    end
+
+    it 'provides a hint for NotFoundError' do
+      allow(command).to receive(:warn)
+      error = JulesRuby::NotFoundError.new('Missing')
+      expect { command.call_error(error) }.to raise_error(SystemExit)
+      expect(command).to have_received(:warn).with(include('Tip:').and(include('Check if the ID or resource name is correct')))
+    end
+
+    it 'provides a hint for ConfigurationError' do
+      allow(command).to receive(:warn)
+      error = JulesRuby::ConfigurationError.new('Bad config')
+      expect { command.call_error(error) }.to raise_error(SystemExit)
+      expect(command).to have_received(:warn).with(include('Tip:').and(include('Export JULES_API_KEY=your_key')))
     end
 
     it 'outputs JSON error if format is json' do
