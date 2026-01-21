@@ -34,9 +34,17 @@ RSpec.describe JulesRuby::Commands::Base do
   end
 
   describe '#error_exit' do
-    it 'warns and exits' do
+    let(:shell) { instance_double(Thor::Shell::Basic) }
+
+    before do
+      allow(command).to receive(:shell).and_return(shell)
+      allow(shell).to receive(:set_color) { |str, _| str } # Simple passthrough mock
       allow(command).to receive(:warn)
+    end
+
+    it 'warns with red color and exits' do
       expect { command.call_error(StandardError.new('fail')) }.to raise_error(SystemExit)
+      expect(shell).to have_received(:set_color).with('Error: fail', :red)
       expect(command).to have_received(:warn).with('Error: fail')
     end
 
@@ -45,6 +53,28 @@ RSpec.describe JulesRuby::Commands::Base do
       allow($stdout).to receive(:puts)
       expect { command.call_error(StandardError.new('fail')) }.to raise_error(SystemExit)
       expect($stdout).to have_received(:puts).with(include('"error":"fail"'))
+      expect(command).not_to have_received(:warn)
+    end
+
+    context 'with known errors' do
+      it 'provides a tip for ConfigurationError' do
+        error = JulesRuby::ConfigurationError.new('config fail')
+        expect { command.call_error(error) }.to raise_error(SystemExit)
+        expect(shell).to have_received(:set_color).with(include('Tip: Ensure JULES_API_KEY'), :blue)
+        expect(command).to have_received(:warn).with(include('Tip: Ensure JULES_API_KEY'))
+      end
+
+      it 'provides a tip for AuthenticationError' do
+        error = JulesRuby::AuthenticationError.new('auth fail')
+        expect { command.call_error(error) }.to raise_error(SystemExit)
+        expect(shell).to have_received(:set_color).with(include('Tip: Check that your API key'), :blue)
+      end
+
+      it 'provides a tip for NotFoundError' do
+        error = JulesRuby::NotFoundError.new('not found')
+        expect { command.call_error(error) }.to raise_error(SystemExit)
+        expect(shell).to have_received(:set_color).with(include('Tip: Double check the ID'), :blue)
+      end
     end
   end
 end
