@@ -22,7 +22,13 @@ module JulesRuby
           if options[:format] == 'json'
             puts JSON.generate({ error: error.message })
           else
-            warn "Error: #{error.message}"
+            warn "#{shell.set_color('Error:', :red)} #{error.message}"
+
+            if defined?(JulesRuby::ConfigurationError) && error.is_a?(JulesRuby::ConfigurationError)
+              warn shell.set_color('Hint: Check that JULES_API_KEY is set in your environment or .env file.', :blue)
+            elsif defined?(JulesRuby::AuthenticationError) && error.is_a?(JulesRuby::AuthenticationError)
+              warn shell.set_color('Hint: Verify your API key is correct.', :blue)
+            end
           end
           exit 1
         end
