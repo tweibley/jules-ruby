@@ -34,10 +34,31 @@ RSpec.describe JulesRuby::Commands::Base do
   end
 
   describe '#error_exit' do
-    it 'warns and exits' do
+    it 'warns and exits with colored error' do
       allow(command).to receive(:warn)
+      shell_mock = instance_double(Thor::Shell::Basic)
+      allow(command).to receive(:shell).and_return(shell_mock)
+      allow(shell_mock).to receive(:set_color).with('Error:', :red).and_return('RED_ERROR:')
+
       expect { command.call_error(StandardError.new('fail')) }.to raise_error(SystemExit)
-      expect(command).to have_received(:warn).with('Error: fail')
+      expect(command).to have_received(:warn).with('RED_ERROR: fail')
+    end
+
+    it 'provides hint for ConfigurationError' do
+      # We need to define the error class if not loaded, but spec_helper usually loads it
+      # Assuming spec_helper loads jules-ruby which has ConfigurationError
+
+      allow(command).to receive(:warn)
+      shell_mock = instance_double(Thor::Shell::Basic)
+      allow(command).to receive(:shell).and_return(shell_mock)
+      allow(shell_mock).to receive(:set_color).with('Error:', :red).and_return('RED_ERROR:')
+      allow(shell_mock).to receive(:set_color).with(/Hint:/, :blue).and_return('BLUE_HINT')
+
+      error = JulesRuby::ConfigurationError.new('config fail')
+      expect { command.call_error(error) }.to raise_error(SystemExit)
+
+      expect(command).to have_received(:warn).with('RED_ERROR: config fail')
+      expect(command).to have_received(:warn).with('BLUE_HINT')
     end
 
     it 'outputs JSON error if format is json' do
