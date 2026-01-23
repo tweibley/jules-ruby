@@ -61,10 +61,29 @@ module JulesRuby
     private
 
     def validate_configuration!
+      validate_base_url!
+
       return if configuration.valid?
 
       raise ConfigurationError,
             'API key is required. Set JULES_API_KEY environment variable or pass api_key to Client.new'
+    end
+
+    def validate_base_url!
+      url = configuration.base_url
+      return if url.nil? || url.empty?
+
+      uri = URI.parse(url)
+      raise ConfigurationError, "Invalid base_url: #{url}" unless uri.scheme
+
+      return if uri.scheme == 'https'
+
+      allowed_hosts = %w[localhost 127.0.0.1 ::1 [::1]]
+      return if uri.scheme == 'http' && allowed_hosts.include?(uri.host)
+
+      raise ConfigurationError, "HTTPS required for remote hosts: #{url}"
+    rescue URI::InvalidURIError
+      raise ConfigurationError, "Invalid base_url: #{url}"
     end
 
     def request(method, path, params: {}, body: nil)
