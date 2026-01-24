@@ -185,6 +185,28 @@ RSpec.describe JulesRuby::Client do
     end
   end
 
+  describe '#build_url' do
+    it 'optimizes empty params by avoiding URI.parse' do
+      # Ensure we don't accidentally rely on configuration validation URI parsing
+      # by setting up the client fully before setting the expectation
+      client # force initialization
+
+      expect(URI).not_to receive(:parse)
+      url = client.send(:build_url, '/sessions', {})
+      # The base_url in tests is assumed to be from defaults or setup
+      # We check that it returns a string ending in /sessions
+      expect(url).to end_with('/sessions')
+    end
+
+    it 'uses URI.parse for non-empty params' do
+      client # force initialization
+
+      expect(URI).to receive(:parse).and_call_original
+      url = client.send(:build_url, '/sessions', { page: 1 })
+      expect(url).to include('page=1')
+    end
+  end
+
   describe 'configuration overrides' do
     it 'allows overriding base_url' do
       custom_client = described_class.new(base_url: 'https://custom.example.com/v1')
