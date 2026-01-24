@@ -22,7 +22,16 @@ module JulesRuby
           if options[:format] == 'json'
             puts JSON.generate({ error: error.message })
           else
-            warn "Error: #{error.message}"
+            warn shell.set_color("Error: #{error.message}", :red)
+
+            hint = case error
+                   when JulesRuby::ConfigurationError
+                     'Please check your configuration or environment variables.'
+                   when JulesRuby::AuthenticationError
+                     'Please check your API key.'
+                   end
+
+            warn shell.set_color("Hint: #{hint}", :blue) if hint
           end
           exit 1
         end

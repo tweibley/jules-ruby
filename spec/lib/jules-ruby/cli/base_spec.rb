@@ -2,6 +2,7 @@
 
 require 'spec_helper'
 require 'jules-ruby/cli/base'
+require 'jules-ruby/errors'
 
 # Test helper class defined outside RSpec block to avoid Lint/ConstantDefinitionInBlock
 class TestBaseCommand < JulesRuby::Commands::Base
@@ -34,10 +35,26 @@ RSpec.describe JulesRuby::Commands::Base do
   end
 
   describe '#error_exit' do
-    it 'warns and exits' do
+    before do
+      allow(command.shell).to receive(:set_color) { |msg, *_args| msg }
       allow(command).to receive(:warn)
+    end
+
+    it 'warns and exits' do
       expect { command.call_error(StandardError.new('fail')) }.to raise_error(SystemExit)
       expect(command).to have_received(:warn).with('Error: fail')
+    end
+
+    it 'provides a hint for ConfigurationError' do
+      expect { command.call_error(JulesRuby::ConfigurationError.new('config fail')) }.to raise_error(SystemExit)
+      expect(command).to have_received(:warn).with('Error: config fail')
+      expect(command).to have_received(:warn).with('Hint: Please check your configuration or environment variables.')
+    end
+
+    it 'provides a hint for AuthenticationError' do
+      expect { command.call_error(JulesRuby::AuthenticationError.new('auth fail')) }.to raise_error(SystemExit)
+      expect(command).to have_received(:warn).with('Error: auth fail')
+      expect(command).to have_received(:warn).with('Hint: Please check your API key.')
     end
 
     it 'outputs JSON error if format is json' do
