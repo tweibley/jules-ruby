@@ -183,6 +183,18 @@ RSpec.describe JulesRuby::Client do
       result = client.get('/sessions', params: { pageSize: 10 })
       expect(result).to eq({})
     end
+
+    it 'optimizes URL construction when params are empty' do
+      expect(URI).not_to receive(:parse)
+      url = client.send(:build_url, '/path', {})
+      expect(url).to match(%r{/path$})
+    end
+
+    it 'uses URI.parse when params are present' do
+      expect(URI).to receive(:parse).and_call_original
+      url = client.send(:build_url, '/path', { a: 1 })
+      expect(url).to match(/\?a=1/)
+    end
   end
 
   describe 'configuration overrides' do
