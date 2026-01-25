@@ -34,6 +34,11 @@ RSpec.describe JulesRuby::Commands::Base do
   end
 
   describe '#error_exit' do
+    before do
+      # Mock shell.set_color to return the string itself so we can match content
+      allow(command.shell).to receive(:set_color) { |msg, _| msg }
+    end
+
     it 'warns and exits' do
       allow(command).to receive(:warn)
       expect { command.call_error(StandardError.new('fail')) }.to raise_error(SystemExit)
@@ -45,6 +50,24 @@ RSpec.describe JulesRuby::Commands::Base do
       allow($stdout).to receive(:puts)
       expect { command.call_error(StandardError.new('fail')) }.to raise_error(SystemExit)
       expect($stdout).to have_received(:puts).with(include('"error":"fail"'))
+    end
+
+    it 'provides hint for ConfigurationError' do
+      allow(command).to receive(:warn)
+      expect { command.call_error(JulesRuby::ConfigurationError.new('api key missing')) }.to raise_error(SystemExit)
+
+      expect(command).to have_received(:warn).with('Error: api key missing')
+      expect(command).to have_received(:warn).with('💡 Hint:')
+      expect(command).to have_received(:warn).with(include('export JULES_API_KEY='))
+    end
+
+    it 'provides hint for AuthenticationError' do
+      allow(command).to receive(:warn)
+      expect { command.call_error(JulesRuby::AuthenticationError.new('invalid key')) }.to raise_error(SystemExit)
+
+      expect(command).to have_received(:warn).with('Error: invalid key')
+      expect(command).to have_received(:warn).with('💡 Hint:')
+      expect(command).to have_received(:warn).with(include('export JULES_API_KEY='))
     end
   end
 end

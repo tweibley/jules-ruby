@@ -3,6 +3,7 @@
 require 'thor'
 require 'json'
 require 'time'
+require 'jules-ruby/errors'
 
 module JulesRuby
   module Commands
@@ -22,7 +23,17 @@ module JulesRuby
           if options[:format] == 'json'
             puts JSON.generate({ error: error.message })
           else
-            warn "Error: #{error.message}"
+            warn shell.set_color("Error: #{error.message}", :red)
+
+            if error.is_a?(JulesRuby::ConfigurationError) || error.is_a?(JulesRuby::AuthenticationError)
+              warn ''
+              warn shell.set_color('💡 Hint:', :blue)
+              warn '  You can set the API key using an environment variable:'
+              warn '  export JULES_API_KEY=your_api_key_here'
+              warn ''
+              warn '  Or create a .env file in your project root:'
+              warn '  JULES_API_KEY=your_api_key_here'
+            end
           end
           exit 1
         end
