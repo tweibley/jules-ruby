@@ -22,11 +22,27 @@ module JulesRuby
           if options[:format] == 'json'
             puts JSON.generate({ error: error.message })
           else
-            warn "Error: #{error.message}"
+            label = shell.set_color('Error:', :red, :bold)
+            warn "#{label} #{error.message}"
+
+            hint = case error
+                   when JulesRuby::AuthenticationError
+                     'Make sure your JULES_API_KEY is set correctly in .env or environment.'
+                   when JulesRuby::ConfigurationError
+                     'Check your configuration settings.'
+                   when JulesRuby::NotFoundError
+                     'The requested resource was not found. Check IDs and permissions.'
+                   when JulesRuby::RateLimitError
+                     'You have hit the rate limit. Please wait before trying again.'
+                   end
+
+            warn "#{shell.set_color('Hint:', :blue, :bold)} #{hint}" if hint
           end
           exit 1
         end
+      end
 
+      no_commands do
         def truncate(str, length)
           return '' unless str
 

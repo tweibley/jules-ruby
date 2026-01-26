@@ -1,4 +1,4 @@
-## 2025-12-18 - Better API Error Messages
+## 2025-02-18 - Grouped Error Hints
 
-**Learning:** Users were receiving generic "Bad request" or "Server error" messages even when the API provided specific error details in the JSON body. This forced users to inspect exception objects to find the root cause.
-**Action:** Updated `Client#handle_response` to parse and bubble up specific error messages from the API response (e.g., `error.message` in JSON), significantly improving debuggability.
+**Learning:** Grouping errors by type and providing specific "Hints" separate from the error message helps guide users to a solution without cluttering the error log itself. Using distinct colors for the error label and the hint makes the output parseable by eye very quickly.
+**Action:** Always check if `Thor` commands can leverage `shell.set_color` to improve error visibility, and look for opportunities to Map specific error classes to actionable hints.
