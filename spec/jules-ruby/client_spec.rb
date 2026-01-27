@@ -167,6 +167,20 @@ RSpec.describe JulesRuby::Client do
   end
 
   describe 'URL building' do
+    it 'uses optimized path when params are empty' do
+      url = client.send(:build_url, '/sessions', {})
+      expect(url).to eq('https://jules.googleapis.com/v1alpha/sessions')
+      # Verify it does not call URI.parse
+      allow(URI).to receive(:parse)
+      client.send(:build_url, '/sessions', {})
+      expect(URI).not_to have_received(:parse)
+    end
+
+    it 'uses URI.parse when params are present' do
+      url = client.send(:build_url, '/sessions', { limit: 10 })
+      expect(url).to eq('https://jules.googleapis.com/v1alpha/sessions?limit=10')
+    end
+
     it 'handles paths without leading slash' do
       stub_request(:get, 'https://jules.googleapis.com/v1alpha/sessions')
         .to_return(status: 200, body: '{}')
