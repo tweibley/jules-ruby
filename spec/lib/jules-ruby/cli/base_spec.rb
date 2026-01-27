@@ -2,6 +2,7 @@
 
 require 'spec_helper'
 require 'jules-ruby/cli/base'
+require 'jules-ruby/errors'
 
 # Test helper class defined outside RSpec block to avoid Lint/ConstantDefinitionInBlock
 class TestBaseCommand < JulesRuby::Commands::Base
@@ -34,17 +35,68 @@ RSpec.describe JulesRuby::Commands::Base do
   end
 
   describe '#error_exit' do
-    it 'warns and exits' do
+    before do
+      # Mock shell.set_color to return the message as is for easier verification
+      allow(command.shell).to receive(:set_color) { |msg, _color| msg }
       allow(command).to receive(:warn)
-      expect { command.call_error(StandardError.new('fail')) }.to raise_error(SystemExit)
-      expect(command).to have_received(:warn).with('Error: fail')
+      allow(command).to receive(:puts)
     end
 
-    it 'outputs JSON error if format is json' do
-      allow(command).to receive(:options).and_return({ format: 'json' })
-      allow($stdout).to receive(:puts)
-      expect { command.call_error(StandardError.new('fail')) }.to raise_error(SystemExit)
-      expect($stdout).to have_received(:puts).with(include('"error":"fail"'))
+    context 'with AuthenticationError' do
+      it 'warns with specific tip' do
+        error = JulesRuby::AuthenticationError.new('Invalid key')
+        expect { command.call_error(error) }.to raise_error(SystemExit)
+        expect(command).to have_received(:warn).with('Error: Invalid key')
+        expect(command).to have_received(:warn).with('Tip: Check your JULES_API_KEY environment variable or .env file.')
+      end
+    end
+
+    context 'with NotFoundError' do
+      it 'warns with specific tip' do
+        error = JulesRuby::NotFoundError.new('Not found')
+        expect { command.call_error(error) }.to raise_error(SystemExit)
+        expect(command).to have_received(:warn).with('Error: Not found')
+        expect(command).to have_received(:warn).with('Tip: Check if the resource exists and you have access to it.')
+      end
+    end
+
+    context 'with RateLimitError' do
+      it 'warns with specific tip' do
+        error = JulesRuby::RateLimitError.new('Rate limited')
+        expect { command.call_error(error) }.to raise_error(SystemExit)
+        expect(command).to have_received(:warn).with('Error: Rate limited')
+        expect(command).to have_received(:warn).with('Tip: You are being rate limited. Please try again later.')
+      end
+    end
+
+    context 'with ConfigurationError' do
+      it 'warns with specific tip' do
+        error = JulesRuby::ConfigurationError.new('Bad config')
+        expect { command.call_error(error) }.to raise_error(SystemExit)
+        expect(command).to have_received(:warn).with('Error: Bad config')
+        expect(command).to have_received(:warn).with('Tip: Please check your configuration.')
+      end
+    end
+
+    context 'with generic error' do
+      it 'warns with generic message only' do
+        error = StandardError.new('fail')
+        expect { command.call_error(error) }.to raise_error(SystemExit)
+        expect(command).to have_received(:warn).with('Error: fail')
+        expect(command).not_to have_received(:warn).with(/^Tip:/)
+      end
+    end
+
+    context 'with JSON format' do
+      it 'outputs JSON error regardless of error type' do
+        allow(command).to receive(:options).and_return({ format: 'json' })
+
+        error = JulesRuby::AuthenticationError.new('Invalid key')
+        expect { command.call_error(error) }.to raise_error(SystemExit)
+
+        expect(command).to have_received(:puts).with(include('"error":"Invalid key"'))
+        expect(command).not_to have_received(:warn)
+      end
     end
   end
 end
