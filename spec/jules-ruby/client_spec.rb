@@ -104,6 +104,7 @@ RSpec.describe JulesRuby::Client do
     it 'raises ConfigurationError if api_key is missing' do
       # Mock ENV.fetch to ensure no default is loaded
       allow(ENV).to receive(:fetch).with('JULES_API_KEY', nil).and_return(nil)
+      allow(ENV).to receive(:fetch).with('JULES_ALLOW_INSECURE_HTTP', 'false').and_return('false')
       # And ensure global config doesn't interfere
       allow(JulesRuby).to receive(:configuration).and_return(nil)
 
