@@ -185,6 +185,31 @@ RSpec.describe JulesRuby::Client do
     end
   end
 
+  describe '#build_url' do
+    it 'returns string concatenation when params are empty (optimization)' do
+      # Use send because build_url is private
+      # We mock URI.parse to ensure it is NOT called in this path
+      expect(URI).not_to receive(:parse)
+      url = client.send(:build_url, 'sessions', {})
+      expect(url).to eq('https://jules.googleapis.com/v1alpha/sessions')
+    end
+
+    it 'returns URI parsed string when params are present' do
+      # Ensure URI.parse IS called
+      expect(URI).to receive(:parse).and_call_original
+      url = client.send(:build_url, 'sessions', { page_size: 10 })
+      expect(url).to eq('https://jules.googleapis.com/v1alpha/sessions?page_size=10')
+    end
+
+    it 'handles params with nil values correctly' do
+      # This hits the slow path because params is not empty, but compact makes it empty for query
+      # This ensures behavior consistency for edge cases
+      url = client.send(:build_url, 'sessions', { page_size: nil })
+      # When query params exist but are all nil, compact results in empty hash, URI adds '?'
+      expect(url).to eq('https://jules.googleapis.com/v1alpha/sessions?')
+    end
+  end
+
   describe 'configuration overrides' do
     it 'allows overriding base_url' do
       custom_client = described_class.new(base_url: 'https://custom.example.com/v1')
