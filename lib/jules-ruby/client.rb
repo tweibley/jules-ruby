@@ -61,10 +61,28 @@ module JulesRuby
     private
 
     def validate_configuration!
-      return if configuration.valid?
+      unless configuration.valid?
+        raise ConfigurationError,
+              'API key is required. Set JULES_API_KEY environment variable or pass api_key to Client.new'
+      end
+
+      check_secure_connection!
+    end
+
+    def check_secure_connection!
+      uri = URI.parse(configuration.base_url)
+      return if uri.scheme == 'https'
+      return if allow_insecure?(uri.host)
 
       raise ConfigurationError,
-            'API key is required. Set JULES_API_KEY environment variable or pass api_key to Client.new'
+            "Insecure HTTP connection is not allowed for #{uri.host}. " \
+            'Use HTTPS or set JULES_ALLOW_INSECURE_HTTP=true for local development.'
+    end
+
+    def allow_insecure?(host)
+      return true if ENV['JULES_ALLOW_INSECURE_HTTP'] == 'true'
+
+      ['localhost', '127.0.0.1', '[::1]'].include?(host)
     end
 
     def request(method, path, params: {}, body: nil)
