@@ -34,10 +34,35 @@ RSpec.describe JulesRuby::Commands::Base do
   end
 
   describe '#error_exit' do
-    it 'warns and exits' do
+    before do
       allow(command).to receive(:warn)
+      # Mock shell.set_color to return the message so we can test the content without ANSI codes
+      allow(command.shell).to receive(:set_color) { |msg, _| msg }
+    end
+
+    it 'warns and exits with red error' do
       expect { command.call_error(StandardError.new('fail')) }.to raise_error(SystemExit)
+      expect(command.shell).to have_received(:set_color).with('Error: fail', :red)
       expect(command).to have_received(:warn).with('Error: fail')
+    end
+
+    it 'provides hint for AuthenticationError' do
+      error = JulesRuby::AuthenticationError.new('fail')
+      expect { command.call_error(error) }.to raise_error(SystemExit)
+      expect(command.shell).to have_received(:set_color).with(include('Check your API key'), :blue)
+      expect(command).to have_received(:warn).with(include('Check your API key'))
+    end
+
+    it 'provides hint for NotFoundError' do
+      error = JulesRuby::NotFoundError.new('fail')
+      expect { command.call_error(error) }.to raise_error(SystemExit)
+      expect(command.shell).to have_received(:set_color).with(include('Check ID or URL'), :blue)
+    end
+
+    it 'provides hint for RateLimitError' do
+      error = JulesRuby::RateLimitError.new('fail')
+      expect { command.call_error(error) }.to raise_error(SystemExit)
+      expect(command.shell).to have_received(:set_color).with(include('Rate limit exceeded'), :blue)
     end
 
     it 'outputs JSON error if format is json' do
@@ -45,6 +70,8 @@ RSpec.describe JulesRuby::Commands::Base do
       allow($stdout).to receive(:puts)
       expect { command.call_error(StandardError.new('fail')) }.to raise_error(SystemExit)
       expect($stdout).to have_received(:puts).with(include('"error":"fail"'))
+      # Should not print hints or use colors in JSON mode
+      expect(command.shell).not_to have_received(:set_color)
     end
   end
 end

@@ -17,16 +17,36 @@ module JulesRuby
         def client
           @client ||= JulesRuby::Client.new
         end
+      end
 
+      no_commands do
         def error_exit(error)
           if options[:format] == 'json'
             puts JSON.generate({ error: error.message })
           else
-            warn "Error: #{error.message}"
+            warn shell.set_color("Error: #{error.message}", :red)
+
+            hint = case error
+                   when JulesRuby::AuthenticationError
+                     'Check your API key in .env or configuration.'
+                   when JulesRuby::ConfigurationError
+                     'Missing required configuration.'
+                   when JulesRuby::NotFoundError
+                     'The resource was not found. Check ID or URL.'
+                   when JulesRuby::RateLimitError
+                     'Rate limit exceeded. Please try again later.'
+                   end
+
+            if hint
+              warn shell.set_color("Hint: #{hint}", :blue)
+              warn ''
+            end
           end
           exit 1
         end
+      end
 
+      no_commands do
         def truncate(str, length)
           return '' unless str
 
