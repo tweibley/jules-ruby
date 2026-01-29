@@ -109,6 +109,57 @@ RSpec.describe JulesRuby::Client do
 
       expect { described_class.new(api_key: nil) }.to raise_error(JulesRuby::ConfigurationError)
     end
+
+    describe 'HTTPS enforcement' do
+      before do
+        allow(ENV).to receive(:[]).and_call_original
+        allow(ENV).to receive(:[]).with('JULES_ALLOW_INSECURE_HTTP').and_return(nil)
+      end
+
+      it 'raises ConfigurationError for HTTP URLs' do
+        expect do
+          described_class.new(api_key: 'test', base_url: 'http://example.com')
+        end.to raise_error(JulesRuby::ConfigurationError, /Insecure HTTP connection is not allowed/)
+      end
+
+      it 'allows HTTPS URLs' do
+        expect do
+          described_class.new(api_key: 'test', base_url: 'https://example.com')
+        end.not_to raise_error
+      end
+
+      it 'allows HTTP for localhost' do
+        expect do
+          described_class.new(api_key: 'test', base_url: 'http://localhost:3000')
+        end.not_to raise_error
+      end
+
+      it 'allows HTTP for 127.0.0.1' do
+        expect do
+          described_class.new(api_key: 'test', base_url: 'http://127.0.0.1:3000')
+        end.not_to raise_error
+      end
+
+      it 'allows HTTP for [::1]' do
+        expect do
+          described_class.new(api_key: 'test', base_url: 'http://[::1]:3000')
+        end.not_to raise_error
+      end
+
+      it 'allows HTTP when environment variable is set' do
+        allow(ENV).to receive(:[]).with('JULES_ALLOW_INSECURE_HTTP').and_return('true')
+        expect do
+          described_class.new(api_key: 'test', base_url: 'http://example.com')
+        end.not_to raise_error
+      end
+
+      it 'raises error for invalid URI' do
+        allow(URI).to receive(:parse).and_raise(URI::InvalidURIError)
+        expect do
+          described_class.new(api_key: 'test', base_url: 'invalid_url')
+        end.to raise_error(JulesRuby::ConfigurationError, /Invalid base_url/)
+      end
+    end
   end
 
   describe '#request' do
