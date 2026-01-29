@@ -67,5 +67,17 @@ RSpec.describe JulesRuby::Commands::Sessions do
       commands.create
       expect(sessions_resource).to have_received(:create)
     end
+
+    it 'normalizes owner/repo source to github path' do
+      allow(commands).to receive(:options).and_return({ prompt: 'fix', source: 'owner/repo' })
+      session_double = instance_double(JulesRuby::Models::Session, name: 'n', url: 'u', state: 's')
+      allow(sessions_resource).to receive(:create).and_return(session_double)
+
+      commands.create
+
+      expect(sessions_resource).to have_received(:create).with(
+        hash_including(source_context: hash_including('source' => 'sources/github/owner/repo'))
+      )
+    end
   end
 end

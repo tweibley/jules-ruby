@@ -120,7 +120,7 @@ module JulesRuby
 
       def build_create_params(prompt_text)
         source_context = {
-          'source' => options[:source],
+          'source' => normalize_source(options[:source]),
           'githubRepoContext' => { 'startingBranch' => options[:branch] }
         }
 
@@ -178,6 +178,17 @@ module JulesRuby
           else
             puts "  - #{output}"
           end
+        end
+      end
+
+      def normalize_source(source)
+        return source if source.nil? || source.start_with?('sources/')
+
+        # If it looks like owner/repo, assume github
+        if source.match?(%r{^[^/]+/[^/]+$})
+          "sources/github/#{source}"
+        else
+          source
         end
       end
     end
