@@ -22,9 +22,25 @@ module JulesRuby
           if options[:format] == 'json'
             puts JSON.generate({ error: error.message })
           else
-            warn "Error: #{error.message}"
+            warn shell.set_color("Error: #{error.message}", :red)
+            if (hint = error_hint(error))
+              warn shell.set_color("Hint: #{hint}", :blue)
+            end
           end
           exit 1
+        end
+
+        def error_hint(error)
+          case error
+          when JulesRuby::AuthenticationError
+            'Please check your JULES_API_KEY environment variable or configuration.'
+          when JulesRuby::ConfigurationError
+            'Please check your .env file or initialization parameters.'
+          when JulesRuby::NotFoundError
+            'Please check if the ID or resource name is correct.'
+          when JulesRuby::RateLimitError
+            'Please wait a moment before trying again.'
+          end
         end
 
         def truncate(str, length)
