@@ -34,10 +34,24 @@ RSpec.describe JulesRuby::Commands::Base do
   end
 
   describe '#error_exit' do
-    it 'warns and exits' do
+    before do
+      # Mock set_color to return the string itself to simplify assertions
+      allow(command.shell).to receive(:set_color) { |str, _| str }
       allow(command).to receive(:warn)
+    end
+
+    it 'warns with color and exits' do
       expect { command.call_error(StandardError.new('fail')) }.to raise_error(SystemExit)
+      expect(command.shell).to have_received(:set_color).with('Error: fail', :red)
       expect(command).to have_received(:warn).with('Error: fail')
+    end
+
+    it 'provides hint for AuthenticationError' do
+      error = JulesRuby::AuthenticationError.new('auth failed')
+      expect { command.call_error(error) }.to raise_error(SystemExit)
+      expect(command.shell).to have_received(:set_color).with('Error: auth failed', :red)
+      expect(command.shell).to have_received(:set_color).with(include('check your JULES_API_KEY'), :blue)
+      expect(command).to have_received(:warn).with(include('check your JULES_API_KEY'))
     end
 
     it 'outputs JSON error if format is json' do
