@@ -22,7 +22,22 @@ module JulesRuby
           if options[:format] == 'json'
             puts JSON.generate({ error: error.message })
           else
-            warn "Error: #{error.message}"
+            message = "Error: #{error.message}"
+            hint = nil
+
+            case error
+            when JulesRuby::AuthenticationError
+              hint = "Please check your API key in .env or JULES_API_KEY environment variable."
+            when JulesRuby::ConfigurationError
+              hint = "Please check your configuration settings."
+            when JulesRuby::NotFoundError
+              hint = "Please check the ID or name and try again."
+            when JulesRuby::RateLimitError
+              hint = "Rate limit exceeded. Please wait a moment before trying again."
+            end
+
+            warn shell.set_color(message, :red)
+            warn shell.set_color("Tip: #{hint}", :blue) if hint
           end
           exit 1
         end
