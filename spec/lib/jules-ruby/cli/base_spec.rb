@@ -34,10 +34,39 @@ RSpec.describe JulesRuby::Commands::Base do
   end
 
   describe '#error_exit' do
-    it 'warns and exits' do
+    before do
+      # Mock shell.set_color to return the text as-is for easy verification
+      allow(command.shell).to receive(:set_color) { |text, *_args| text }
       allow(command).to receive(:warn)
+    end
+
+    it 'warns and exits with generic error' do
       expect { command.call_error(StandardError.new('fail')) }.to raise_error(SystemExit)
       expect(command).to have_received(:warn).with('Error: fail')
+    end
+
+    it 'provides hint for AuthenticationError' do
+      expect { command.call_error(JulesRuby::AuthenticationError.new('auth fail')) }.to raise_error(SystemExit)
+      expect(command).to have_received(:warn).with('Error: auth fail')
+      expect(command).to have_received(:warn).with('Tip: Please check your API key in .env or JULES_API_KEY environment variable.')
+    end
+
+    it 'provides hint for ConfigurationError' do
+      expect { command.call_error(JulesRuby::ConfigurationError.new('config fail')) }.to raise_error(SystemExit)
+      expect(command).to have_received(:warn).with('Error: config fail')
+      expect(command).to have_received(:warn).with('Tip: Please check your configuration settings.')
+    end
+
+    it 'provides hint for NotFoundError' do
+      expect { command.call_error(JulesRuby::NotFoundError.new('not found')) }.to raise_error(SystemExit)
+      expect(command).to have_received(:warn).with('Error: not found')
+      expect(command).to have_received(:warn).with('Tip: Please check the ID or name and try again.')
+    end
+
+    it 'provides hint for RateLimitError' do
+      expect { command.call_error(JulesRuby::RateLimitError.new('rate limit')) }.to raise_error(SystemExit)
+      expect(command).to have_received(:warn).with('Error: rate limit')
+      expect(command).to have_received(:warn).with('Tip: Rate limit exceeded. Please wait a moment before trying again.')
     end
 
     it 'outputs JSON error if format is json' do
@@ -45,6 +74,8 @@ RSpec.describe JulesRuby::Commands::Base do
       allow($stdout).to receive(:puts)
       expect { command.call_error(StandardError.new('fail')) }.to raise_error(SystemExit)
       expect($stdout).to have_received(:puts).with(include('"error":"fail"'))
+      # Should not print tips in JSON mode
+      expect(command).not_to have_received(:warn)
     end
   end
 end
