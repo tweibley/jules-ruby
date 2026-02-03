@@ -34,10 +34,29 @@ RSpec.describe JulesRuby::Commands::Base do
   end
 
   describe '#error_exit' do
-    it 'warns and exits' do
+    before do
+      # Mock shell.set_color to return the string so we can verify content
+      allow(command.shell).to receive(:set_color) { |str, _color| str }
+    end
+
+    it 'warns and exits with red error' do
       allow(command).to receive(:warn)
       expect { command.call_error(StandardError.new('fail')) }.to raise_error(SystemExit)
+
+      expect(command.shell).to have_received(:set_color).with('Error: fail', :red)
       expect(command).to have_received(:warn).with('Error: fail')
+    end
+
+    it 'outputs hints for AuthenticationError' do
+      allow(command).to receive(:warn)
+      error = JulesRuby::AuthenticationError.new('bad key')
+      expect { command.call_error(error) }.to raise_error(SystemExit)
+
+      expect(command.shell).to have_received(:set_color).with('Error: bad key', :red)
+      expect(command.shell).to have_received(:set_color).with(/Check your API key/, :blue)
+      expect(command).to have_received(:warn).with('Error: bad key')
+      expect(command).to have_received(:warn).with('') # blank line
+      expect(command).to have_received(:warn).with(/Check your API key/)
     end
 
     it 'outputs JSON error if format is json' do
@@ -45,6 +64,8 @@ RSpec.describe JulesRuby::Commands::Base do
       allow($stdout).to receive(:puts)
       expect { command.call_error(StandardError.new('fail')) }.to raise_error(SystemExit)
       expect($stdout).to have_received(:puts).with(include('"error":"fail"'))
+      # Should not use colors in JSON mode
+      expect(command.shell).not_to have_received(:set_color)
     end
   end
 end
