@@ -166,6 +166,32 @@ RSpec.describe JulesRuby::Client do
     end
   end
 
+  describe '#build_url' do
+    it 'returns the correct URL without params' do
+      expect(URI).not_to receive(:parse)
+      url = client.send(:build_url, '/sessions', {})
+      expect(url).to eq('https://jules.googleapis.com/v1alpha/sessions')
+    end
+
+    it 'returns the correct URL with params' do
+      expect(URI).to receive(:parse).and_call_original
+      url = client.send(:build_url, '/sessions', { limit: 10 })
+      expect(url).to eq('https://jules.googleapis.com/v1alpha/sessions?limit=10')
+    end
+
+    it 'handles base_url without trailing slash and path with leading slash' do
+      client.configuration.base_url = 'https://api.example.com'
+      url = client.send(:build_url, '/path', {})
+      expect(url).to eq('https://api.example.com/path')
+    end
+
+    it 'handles base_url with trailing slash and path without leading slash' do
+      client.configuration.base_url = 'https://api.example.com/'
+      url = client.send(:build_url, 'path', {})
+      expect(url).to eq('https://api.example.com/path')
+    end
+  end
+
   describe 'URL building' do
     it 'handles paths without leading slash' do
       stub_request(:get, 'https://jules.googleapis.com/v1alpha/sessions')
