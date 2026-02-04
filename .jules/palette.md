@@ -1,4 +1,4 @@
-## 2025-12-18 - Better API Error Messages
+## 2024-05-22 - Actionable Error Messages
 
-**Learning:** Users were receiving generic "Bad request" or "Server error" messages even when the API provided specific error details in the JSON body. This forced users to inspect exception objects to find the root cause.
-**Action:** Updated `Client#handle_response` to parse and bubble up specific error messages from the API response (e.g., `error.message` in JSON), significantly improving debuggability.
+**Learning:** Users often encounter configuration errors (missing API keys) or rate limits. Adding specific, actionable tips (e.g., "Check your .env file") alongside the error message significantly reduces frustration and debugging time.
+**Action:** When handling errors in CLI commands, always check for specific error types (Auth, Config, RateLimit) and append a helpful "Tip" in a distinct color (blue/cyan) to guide the user toward a solution.

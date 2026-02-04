@@ -34,6 +34,11 @@ RSpec.describe JulesRuby::Commands::Base do
   end
 
   describe '#error_exit' do
+    before do
+      # Mock shell.set_color to return the text without ANSI codes
+      allow(command.shell).to receive(:set_color) { |text, _color| text }
+    end
+
     it 'warns and exits' do
       allow(command).to receive(:warn)
       expect { command.call_error(StandardError.new('fail')) }.to raise_error(SystemExit)
@@ -45,6 +50,22 @@ RSpec.describe JulesRuby::Commands::Base do
       allow($stdout).to receive(:puts)
       expect { command.call_error(StandardError.new('fail')) }.to raise_error(SystemExit)
       expect($stdout).to have_received(:puts).with(include('"error":"fail"'))
+    end
+
+    it 'provides hints for configuration errors' do
+      allow(command).to receive(:warn)
+      expect { command.call_error(JulesRuby::ConfigurationError.new('bad config')) }
+        .to raise_error(SystemExit)
+      expect(command).to have_received(:warn).with('Error: bad config')
+      expect(command).to have_received(:warn).with(/Tip: Check your JULES_API_KEY/)
+    end
+
+    it 'provides hints for rate limit errors' do
+      allow(command).to receive(:warn)
+      expect { command.call_error(JulesRuby::RateLimitError.new('slow down')) }
+        .to raise_error(SystemExit)
+      expect(command).to have_received(:warn).with('Rate Limit: slow down')
+      expect(command).to have_received(:warn).with(/Tip: You're sending too many requests/)
     end
   end
 end
