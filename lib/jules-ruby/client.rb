@@ -61,10 +61,32 @@ module JulesRuby
     private
 
     def validate_configuration!
-      return if configuration.valid?
+      unless configuration.valid?
+        raise ConfigurationError,
+              'API key is required. Set JULES_API_KEY environment variable or pass api_key to Client.new'
+      end
+
+      validate_base_url_security!
+    end
+
+    def validate_base_url_security!
+      return if ENV['JULES_ALLOW_INSECURE_HTTP'] == 'true'
+
+      uri = URI.parse(configuration.base_url)
+      return if uri.scheme == 'https'
+
+      if uri.scheme == 'http'
+        # Check for localhost/loopback addresses including IPv6 [::1]
+        # URI.parse keeps brackets for IPv6 host, so we check specifically
+        is_loopback = %w[localhost 127.0.0.1 [::1]].include?(uri.host)
+        return if is_loopback
+      end
 
       raise ConfigurationError,
-            'API key is required. Set JULES_API_KEY environment variable or pass api_key to Client.new'
+            'Insecure base_url: must use HTTPS unless localhost. ' \
+            'Set JULES_ALLOW_INSECURE_HTTP=true to bypass.'
+    rescue URI::InvalidURIError
+      raise ConfigurationError, 'Invalid base_url format'
     end
 
     def request(method, path, params: {}, body: nil)
