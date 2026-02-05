@@ -183,6 +183,55 @@ RSpec.describe JulesRuby::Client do
       result = client.get('/sessions', params: { pageSize: 10 })
       expect(result).to eq({})
     end
+
+    context 'internal build_url logic' do
+      # Use send to test private method directly and verify optimization paths
+
+      it 'optimizes empty params by skipping URI.parse (fast path)' do
+        # We can't easily expect URI NOT to receive parse unless we mock it,
+        # but we can verify the output is correct.
+        # To verify optimization, we mock URI.parse and ensure it's NOT called.
+        allow(URI).to receive(:parse).and_call_original
+
+        url = client.send(:build_url, 'sessions', {})
+
+        expect(url).to eq('https://jules.googleapis.com/v1alpha/sessions')
+        expect(URI).not_to have_received(:parse)
+      end
+
+      it 'uses URI.parse when params are present (slow path)' do
+        allow(URI).to receive(:parse).and_call_original
+
+        url = client.send(:build_url, 'sessions', { foo: 'bar' })
+
+        expect(url).to eq('https://jules.googleapis.com/v1alpha/sessions?foo=bar')
+        expect(URI).to have_received(:parse)
+      end
+
+      it 'handles slash normalization correctly' do
+        client.configuration.base_url = 'https://example.com/'
+        expect(client.send(:build_url, '/foo', {})).to eq('https://example.com/foo')
+        expect(client.send(:build_url, 'foo', {})).to eq('https://example.com/foo')
+
+        client.configuration.base_url = 'https://example.com'
+        expect(client.send(:build_url, '/foo', {})).to eq('https://example.com/foo')
+        expect(client.send(:build_url, 'foo', {})).to eq('https://example.com/foo')
+      end
+
+      it 'defers validation of malformed paths to Async::HTTP on fast path' do
+        # On fast path, we expect build_url to RETURN the bad string,
+        # allowing Async::HTTP to raise the error later.
+        url = client.send(:build_url, 'path with spaces', {})
+        expect(url).to include('path with spaces')
+      end
+
+      it 'raises URI::InvalidURIError immediately on slow path' do
+        # On slow path, URI.parse is called and should raise
+        expect {
+          client.send(:build_url, 'path with spaces', { foo: 'bar' })
+        }.to raise_error(URI::InvalidURIError)
+      end
+    end
   end
 
   describe 'configuration overrides' do
