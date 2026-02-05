@@ -34,17 +34,53 @@ RSpec.describe JulesRuby::Commands::Base do
   end
 
   describe '#error_exit' do
-    it 'warns and exits' do
+    before do
       allow(command).to receive(:warn)
-      expect { command.call_error(StandardError.new('fail')) }.to raise_error(SystemExit)
-      expect(command).to have_received(:warn).with('Error: fail')
+      # Mock shell.set_color to return the text directly for easier assertion
+      allow(command.shell).to receive(:set_color) { |text, *_args| text }
     end
 
-    it 'outputs JSON error if format is json' do
-      allow(command).to receive(:options).and_return({ format: 'json' })
-      allow($stdout).to receive(:puts)
-      expect { command.call_error(StandardError.new('fail')) }.to raise_error(SystemExit)
-      expect($stdout).to have_received(:puts).with(include('"error":"fail"'))
+    context 'with generic error' do
+      it 'warns with Error prefix and exits' do
+        expect { command.call_error(StandardError.new('fail')) }.to raise_error(SystemExit)
+        expect(command).to have_received(:warn).with('Error: fail')
+      end
+    end
+
+    context 'with NotFoundError' do
+      it 'warns with Not Found prefix' do
+        err = JulesRuby::NotFoundError.new('item not found')
+        expect { command.call_error(err) }.to raise_error(SystemExit)
+        expect(command).to have_received(:warn).with('Not Found: item not found')
+      end
+    end
+
+    context 'with AuthenticationError' do
+      it 'warns with Authentication Failed prefix and hint' do
+        err = JulesRuby::AuthenticationError.new('bad key')
+        expect { command.call_error(err) }.to raise_error(SystemExit)
+        expect(command).to have_received(:warn).with('Authentication Failed: bad key')
+        expect(command).to have_received(:warn).with('Hint: Check your JULES_API_KEY environment variable.')
+      end
+    end
+
+    context 'with RateLimitError' do
+      it 'warns with Rate Limit prefix and hint' do
+        err = JulesRuby::RateLimitError.new('slow down')
+        expect { command.call_error(err) }.to raise_error(SystemExit)
+        expect(command).to have_received(:warn).with('Rate Limit Exceeded: slow down')
+        expect(command).to have_received(:warn).with('Hint: Please wait a moment before trying again.')
+      end
+    end
+
+    context 'with json format' do
+      it 'outputs JSON error' do
+        allow(command).to receive(:options).and_return({ format: 'json' })
+        allow($stdout).to receive(:puts)
+        expect { command.call_error(StandardError.new('fail')) }.to raise_error(SystemExit)
+        expect($stdout).to have_received(:puts).with(include('"error":"fail"'))
+        expect(command).not_to have_received(:warn)
+      end
     end
   end
 end

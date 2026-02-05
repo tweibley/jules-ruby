@@ -21,9 +21,22 @@ module JulesRuby
         def error_exit(error)
           if options[:format] == 'json'
             puts JSON.generate({ error: error.message })
-          else
-            warn "Error: #{error.message}"
+            exit 1
           end
+
+          case error
+          when JulesRuby::NotFoundError
+            warn "#{shell.set_color('Not Found:', :red, :bold)} #{error.message}"
+          when JulesRuby::AuthenticationError
+            warn "#{shell.set_color('Authentication Failed:', :red, :bold)} #{error.message}"
+            warn shell.set_color('Hint: Check your JULES_API_KEY environment variable.', :blue)
+          when JulesRuby::RateLimitError
+            warn "#{shell.set_color('Rate Limit Exceeded:', :red, :bold)} #{error.message}"
+            warn shell.set_color('Hint: Please wait a moment before trying again.', :blue)
+          else
+            warn "#{shell.set_color('Error:', :red, :bold)} #{error.message}"
+          end
+          warn '' # specific spacing
           exit 1
         end
 
