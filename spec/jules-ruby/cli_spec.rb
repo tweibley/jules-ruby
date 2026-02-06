@@ -309,7 +309,7 @@ RSpec.describe JulesRuby::CLI do
         output = capture_stderr do
           expect { described_class.start(['sources', 'show', 'sources/nonexistent']) }.to raise_error(SystemExit)
         end
-        expect(output).to include('Error:')
+        expect(output).to include('Not Found:')
       end
 
       context 'when list fails' do
@@ -656,7 +656,7 @@ RSpec.describe JulesRuby::CLI do
           output = capture_stderr do
             expect { described_class.start(%w[sessions delete abc123]) }.to raise_error(SystemExit)
           end
-          expect(output).to include('Error:')
+          expect(output).to include('Not Found:')
         end
       end
     end
@@ -962,7 +962,7 @@ RSpec.describe JulesRuby::CLI do
           output = capture_stderr do
             expect { described_class.start(%w[activities list notfound]) }.to raise_error(SystemExit)
           end
-          expect(output).to include('Error:')
+          expect(output).to include('Not Found:')
         end
       end
 
@@ -989,7 +989,7 @@ RSpec.describe JulesRuby::CLI do
               described_class.start(['activities', 'show', 'sessions/abc123/activities/notfound'])
             end.to raise_error(SystemExit)
           end
-          expect(output).to include('Error:')
+          expect(output).to include('Not Found:')
         end
       end
     end
