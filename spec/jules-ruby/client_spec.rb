@@ -183,6 +183,18 @@ RSpec.describe JulesRuby::Client do
       result = client.get('/sessions', params: { pageSize: 10 })
       expect(result).to eq({})
     end
+
+    it 'optimizes by bypassing URI.parse when params are empty' do
+      expect(URI).not_to receive(:parse)
+      url = client.send(:build_url, 'sessions', {})
+      expect(url).to eq('https://jules.googleapis.com/v1alpha/sessions')
+    end
+
+    it 'uses URI.parse when params are present' do
+      expect(URI).to receive(:parse).and_call_original
+      url = client.send(:build_url, 'sessions', { foo: 'bar' })
+      expect(url).to include('foo=bar')
+    end
   end
 
   describe 'configuration overrides' do
